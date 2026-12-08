@@ -18,6 +18,9 @@ export type MenuDish = {
   description: string | null;
   imageUrl: string | null;
   tags: string[];
+  ratingAvg: number | null;
+  ratingCount: number;
+  userLoved: boolean;
   /**
    * What this employee pays, after the company contribution. The gross price
    * and the subsidy amount are deliberately never sent to the browser -
@@ -293,10 +296,19 @@ function DishRow({
               {tag}
             </span>
           ))}
+          {dish.userLoved && (
+            <span className="badge bg-amber-50 text-amber-700 border border-amber-200">★ You loved this</span>
+          )}
           {soldOut ? <span className="badge bg-red-100 text-red-700">{t('soldOut')}</span> : null}
         </span>
         {dish.description ? (
           <span className="mt-0.5 line-clamp-1 block text-xs text-slate-400">{dish.description}</span>
+        ) : null}
+        {dish.ratingCount > 0 ? (
+          <span className="mt-0.5 flex items-center gap-1 text-xs text-amber-500">
+            <span>{'★'.repeat(Math.round(dish.ratingAvg ?? 0))}{'☆'.repeat(5 - Math.round(dish.ratingAvg ?? 0))}</span>
+            <span className="text-slate-400">{dish.ratingAvg?.toFixed(1)} ({dish.ratingCount})</span>
+          </span>
         ) : null}
         {!readOnly && dish.remaining !== null && dish.remaining > 0 && dish.remaining <= 5 ? (
           <span className="mt-1 block text-xs font-medium text-amber-600">

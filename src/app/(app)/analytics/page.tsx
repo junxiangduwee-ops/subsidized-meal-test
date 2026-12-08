@@ -1,5 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { Prisma } from '@prisma/client';
+
 import { requireCapability } from '@/lib/session';
 import { formatSen } from '@/lib/money';
 import { getAnalyticsDashboard } from '@/lib/cache';
@@ -12,7 +14,7 @@ import { EntityTabs } from './entity-tabs';
 
 export const dynamic = 'force-dynamic';
 
-const RANGES = [4, 8, 12, 26] as const;
+const RANGES = [4, 8, 12, 26, 0] as const; // 0 = all time
 
 // ── HitPay balance fetch ──────────────────────────────────────────────────────
 type HitPayWallet = {
@@ -55,6 +57,8 @@ export default async function AnalyticsPage({
 
   const requested = Number.parseInt(params.weeks ?? '', 10);
   const weeks = (RANGES as readonly number[]).includes(requested) ? requested : 12;
+  // 0 = "all time" in the URL; pass a large sentinel so trailingWeeks() doesn't flip the date range
+  const analyticsWeeks = weeks === 0 ? 9999 : weeks;
 
   // All entities become tabs; only configured ones show a wallet balance
   const allEntities = await prisma.entity.findMany({
@@ -70,9 +74,50 @@ export default async function AnalyticsPage({
   const activeEntity =
     entityParam && allEntities.some((e) => e.code === entityParam) ? entityParam : null;
 
+  const cutoffDate = weeks === 0 ? null : new Date(Date.now() - weeks * 7 * 24 * 60 * 60 * 1000);
+  const whereClause = cutoffDate
+    ? Prisma.sql`WHERE mc."serviceWeekStart" >= ${cutoffDate}`
+    : Prisma.sql``;
+
+  const topRatedRaw = await prisma.$queryRaw<
+    Array<{ dishId: string; avg: number; count: number }>
+  >`
+    SELECT dr."dishId", AVG(dr.value)::float AS avg, COUNT(*)::int AS count
+    FROM "DishRating" dr
+    JOIN "OrderItem" oi ON oi.id = dr."orderItemId"
+    JOIN "Order" o      ON o.id  = oi."orderId"
+    JOIN "MenuCycle" mc ON mc.id = o."cycleId"
+    ${whereClause}
+    GROUP BY dr."dishId"
+    ORDER BY avg DESC
+    LIMIT 5
+  `;
+
+  const topRatedDishIds = topRatedRaw.map((r) => r.dishId);
+  const topRatedDishDetails = topRatedDishIds.length
+    ? await prisma.dish.findMany({
+        where: { id: { in: topRatedDishIds } },
+        select: { id: true, name: true, restaurant: { select: { name: true } } },
+      })
+    : [];
+
+  const dishDetailMap = new Map(topRatedDishDetails.map((d) => [d.id, d]));
+  const topRatedDishes = topRatedRaw
+    .map((r) => {
+      const detail = dishDetailMap.get(r.dishId);
+      if (!detail) return null;
+      return {
+        name: detail.name,
+        restaurantName: detail.restaurant.name,
+        avg: Number(r.avg),
+        count: Number(r.count),
+      };
+    })
+    .filter(Boolean) as Array<{ name: string; restaurantName: string; avg: number; count: number }>;
+
   const [{ weekly, dishes, restaurants, weekday, departments, take }, entityBalances] =
     await Promise.all([
-      getAnalyticsDashboard(weeks, locale, activeEntity ?? undefined),
+      getAnalyticsDashboard(analyticsWeeks, locale, activeEntity ?? undefined),
       // Fetch wallet balance(s) — one entity when on an entity tab, all when on All tab
       Promise.all(
         (activeEntity ? configuredEntities.filter((e) => e.code === activeEntity) : configuredEntities).map(
@@ -105,7 +150,7 @@ export default async function AnalyticsPage({
       <select id="weeks" name="weeks" defaultValue={String(weeks)} className="input !w-32 !py-1 text-xs">
         {RANGES.map((r) => (
           <option key={r} value={r}>
-            {t('lastNWeeks', { count: r })}
+            {r === 0 ? 'All time' : t('lastNWeeks', { count: r })}
           </option>
         ))}
       </select>
@@ -125,7 +170,7 @@ export default async function AnalyticsPage({
         title={t('title')}
         subtitle={
           activeEntityName
-            ? `${activeEntityName} · last ${weeks} weeks`
+            ? `${activeEntityName} · ${weeks === 0 ? 'all time' : `last ${weeks} weeks`}`
             : t('subtitlePaid', { weeks })
         }
         action={rangeSwitcher}
@@ -252,7 +297,7 @@ export default async function AnalyticsPage({
             </Section>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="mb-6 grid gap-6 xl:grid-cols-2">
             <Section title={t('mostOrderedDishes')} description={t('mostOrderedDishesDesc')}>
               <div className="overflow-x-auto">
                 <table className="table">
@@ -305,6 +350,49 @@ export default async function AnalyticsPage({
               </div>
             </Section>
           </div>
+
+          {/* ── Top rated dishes (all-time) ──────────────────────────── */}
+          <Section
+            title="Top Rated Dishes"
+            description={topRatedDishes.length > 0
+              ? weeks === 0
+                ? 'All-time highest-rated, by staff ratings'
+                : `Last ${weeks} weeks of service · highest-rated, by staff ratings`
+              : undefined}
+          >
+            {topRatedDishes.length === 0 ? (
+              <p className="px-5 py-6 text-sm text-slate-400">No ratings yet — ratings appear here once staff start rating their meals.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th className="w-6">#</th>
+                      <th>Dish</th>
+                      <th>Restaurant</th>
+                      <th className="text-center">Avg Rating</th>
+                      <th className="text-center">Ratings</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {topRatedDishes.map((d, i) => (
+                      <tr key={`${d.restaurantName}-${d.name}`}>
+                        <td className="text-xs font-semibold text-slate-400">{i + 1}</td>
+                        <td className="font-medium text-slate-900">{d.name}</td>
+                        <td className="text-slate-600">{d.restaurantName}</td>
+                        <td className="text-center">
+                          <span className="inline-flex items-center gap-1 font-semibold text-amber-500">
+                            ★ {d.avg.toFixed(1)}
+                          </span>
+                        </td>
+                        <td className="text-center text-slate-500 text-sm">{d.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Section>
         </>
       )}
     </>

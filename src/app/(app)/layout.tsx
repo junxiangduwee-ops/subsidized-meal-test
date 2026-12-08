@@ -74,9 +74,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     prisma.notification.count({ where: { userId: user.id, read: false } }),
   ]);
 
+  const isSuperAdmin = user.superAdmin;
   const groups: NavGroup[] = [];
 
-  if (can(user.role, 'order:place')) {
+  if (isSuperAdmin) {
+    // System Admin sees every section and every item — no capability checks.
     groups.push({
       heading: t('order'),
       items: [
@@ -86,53 +88,88 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: '/orders', label: t('myOrders') },
       ],
     });
-  }
-
-  const isSuperAdmin = user.superAdmin;
-
-  if (isSuperAdmin || can(user.role, 'menu:plan')) {
     groups.push({
       heading: t('administration'),
       items: [
         { href: '/admin/cycles', label: t('weeklyMenus') },
-        ...(isSuperAdmin || can(user.role, 'catalogue:manage') ? [
-          { href: '/admin/restaurants', label: t('restaurants') },
-          { href: '/admin/delivery-sites', label: t('deliverySites') },
-          { href: '/admin/dishes', label: t('dishesPrices') },
-        ] : []),
-        ...(isSuperAdmin || can(user.role, 'invoice:manage') ? [
-          { href: '/admin/invoices', label: 'Vendor Invoices' },
-        ] : []),
-        ...(isSuperAdmin || can(user.role, 'subsidy:manage') ? [{ href: '/admin/subsidies', label: t('subsidies') }] : []),
-        ...(isSuperAdmin || can(user.role, 'users:manage') ? [{ href: '/admin/users', label: t('usersRoles') }] : []),
+        { href: '/admin/restaurants', label: t('restaurants') },
+        { href: '/admin/delivery-sites', label: t('deliverySites') },
+        { href: '/admin/dishes', label: t('dishesPrices') },
+        { href: '/admin/invoices', label: 'Vendor Invoices' },
+        { href: '/admin/subsidies', label: t('subsidies') },
+        { href: '/admin/users', label: t('usersRoles') },
         { href: '/admin/bulk-refund', label: t('bulkRefund') },
-        ...(isSuperAdmin || can(user.role, 'settings:manage') ? [
-          { href: '/admin/companies', label: 'Companies' },
-          { href: '/admin/settings', label: t('settings') },
-        ] : []),
-        ...(isSuperAdmin || can(user.role, 'audit:view') ? [{ href: '/admin/audit', label: 'Audit Log' }] : []),
+        { href: '/admin/companies', label: 'Companies' },
+        { href: '/admin/settings', label: t('settings') },
+        { href: '/admin/audit', label: 'Audit Log' },
       ],
     });
-  }
-  const insights: NavGroup = { heading: t('insights'), items: [] };
-  if (isSuperAdmin || can(user.role, 'analytics:view')) insights.items.push({ href: '/analytics', label: t('analytics') });
-  if (isSuperAdmin || can(user.role, 'finance:view')) insights.items.push({ href: '/finance', label: t('finance') });
-  // Show Vendor Invoices + Audit Log in insights for non-admin roles (admins already see both in the admin section)
-  if (!isSuperAdmin && (can(user.role, 'invoice:manage') || can(user.role, 'invoice:pay')) && !can(user.role, 'menu:plan'))
-    insights.items.push({ href: '/admin/invoices', label: 'Vendor Invoices' });
-  if (!isSuperAdmin && can(user.role, 'audit:view') && !can(user.role, 'menu:plan'))
-    insights.items.push({ href: '/admin/audit', label: 'Audit Log' });
-  if (isSuperAdmin || can(user.role, 'kitchen:view'))
-    insights.items.push({ href: '/kitchen', label: t('kitchenCounts'), badge: kitchenBadge });
-  if (isSuperAdmin || can(user.role, 'analytics:view'))
-    insights.items.push({ href: '/receipt', label: 'Receipt Confirmation' });
-  if (insights.items.length) groups.push(insights);
-
-  if (can(user.role, 'delivery:confirm')) {
+    groups.push({
+      heading: t('insights'),
+      items: [
+        { href: '/analytics', label: t('analytics') },
+        { href: '/finance', label: t('finance') },
+        { href: '/kitchen', label: t('kitchenCounts'), badge: kitchenBadge },
+        { href: '/receipt', label: 'Receipt Confirmation' },
+      ],
+    });
     groups.push({
       heading: t('reception'),
       items: [{ href: '/reception', label: t('receptionDeliveries') }],
     });
+  } else {
+    // Role-based nav for everyone else.
+    if (can(user.role, 'order:place')) {
+      groups.push({
+        heading: t('order'),
+        items: [
+          { href: '/dashboard', label: t('dashboard') },
+          { href: '/menu', label: t('nextWeeksMenu') },
+          { href: '/my-meals', label: t('myMeals') },
+          { href: '/orders', label: t('myOrders') },
+        ],
+      });
+    }
+    if (can(user.role, 'menu:plan')) {
+      groups.push({
+        heading: t('administration'),
+        items: [
+          { href: '/admin/cycles', label: t('weeklyMenus') },
+          ...(can(user.role, 'catalogue:manage') ? [
+            { href: '/admin/restaurants', label: t('restaurants') },
+            { href: '/admin/delivery-sites', label: t('deliverySites') },
+            { href: '/admin/dishes', label: t('dishesPrices') },
+          ] : []),
+          ...(can(user.role, 'invoice:manage') ? [{ href: '/admin/invoices', label: 'Vendor Invoices' }] : []),
+          ...(can(user.role, 'subsidy:manage') ? [{ href: '/admin/subsidies', label: t('subsidies') }] : []),
+          ...(can(user.role, 'users:manage') ? [{ href: '/admin/users', label: t('usersRoles') }] : []),
+          { href: '/admin/bulk-refund', label: t('bulkRefund') },
+          ...(can(user.role, 'settings:manage') ? [
+            { href: '/admin/companies', label: 'Companies' },
+            { href: '/admin/settings', label: t('settings') },
+          ] : []),
+          ...(can(user.role, 'audit:view') ? [{ href: '/admin/audit', label: 'Audit Log' }] : []),
+        ],
+      });
+    }
+    const insights: NavGroup = { heading: t('insights'), items: [] };
+    if (can(user.role, 'analytics:view')) insights.items.push({ href: '/analytics', label: t('analytics') });
+    if (can(user.role, 'finance:view')) insights.items.push({ href: '/finance', label: t('finance') });
+    if ((can(user.role, 'invoice:manage') || can(user.role, 'invoice:pay')) && !can(user.role, 'menu:plan'))
+      insights.items.push({ href: '/admin/invoices', label: 'Vendor Invoices' });
+    if (can(user.role, 'audit:view') && !can(user.role, 'menu:plan'))
+      insights.items.push({ href: '/admin/audit', label: 'Audit Log' });
+    if (can(user.role, 'kitchen:view'))
+      insights.items.push({ href: '/kitchen', label: t('kitchenCounts'), badge: kitchenBadge });
+    if (can(user.role, 'analytics:view'))
+      insights.items.push({ href: '/receipt', label: 'Receipt Confirmation' });
+    if (insights.items.length) groups.push(insights);
+    if (can(user.role, 'delivery:confirm')) {
+      groups.push({
+        heading: t('reception'),
+        items: [{ href: '/reception', label: t('receptionDeliveries') }],
+      });
+    }
   }
 
   groups.push({
@@ -169,9 +206,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </Suspense>
               <UserMenu
                 name={user.name}
-                roleLabel={ROLE_LABEL[user.role]}
+                roleLabel={user.superAdmin ? 'System Admin' : ROLE_LABEL[user.role]}
                 initials={initials}
-                canViewOrders={can(user.role, 'order:place')}
+                canViewOrders={isSuperAdmin || can(user.role, 'order:place')}
                 onLogout={logoutAction}
               />
             </div>

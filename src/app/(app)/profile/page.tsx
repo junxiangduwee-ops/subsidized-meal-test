@@ -25,7 +25,7 @@ export default async function ProfilePage() {
   });
 
   const canChangePassword = dbUser.authProvider === 'LOCAL';
-  const roleLabel = dbUser.superAdmin ? 'Super Admin' : ROLE_LABEL[dbUser.role];
+  const roleLabel = dbUser.superAdmin ? 'System Admin' : ROLE_LABEL[dbUser.role];
 
   return (
     <>

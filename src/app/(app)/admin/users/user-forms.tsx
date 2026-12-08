@@ -101,7 +101,7 @@ function CreateUserFields({
             className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
           />
           <label htmlFor="create-superAdmin" className="label mb-0 cursor-pointer">
-            Super Admin <span className="text-xs font-normal text-slate-500">(exempt from company, full system access)</span>
+            System Admin <span className="text-xs font-normal text-slate-500">(bypasses all capability checks; no company required)</span>
           </label>
         </div>
       ) : null}
@@ -292,7 +292,7 @@ export function EditUserDialog({
                 className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
               />
               <label htmlFor={`edit-superAdmin-${user.id}`} className="label mb-0 cursor-pointer">
-                Super Admin <span className="text-xs font-normal text-slate-500">(exempt from company, full system access)</span>
+                System Admin <span className="text-xs font-normal text-slate-500">(bypasses all capability checks; no company required)</span>
               </label>
             </div>
           ) : null}

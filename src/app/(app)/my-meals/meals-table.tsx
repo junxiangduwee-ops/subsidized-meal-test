@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { formatDate, formatDateTime } from '@/lib/cycle';
+import { StarPicker } from './star-picker';
 
 export type MealRow = {
   id: string;
@@ -14,9 +15,10 @@ export type MealRow = {
   receivedBySystem: boolean;
   hasNotReceived: boolean;
   serviceDateKey: string;    // YYYY-MM-DD, for status
+  ratingValue: number | null;
 };
 
-type SortCol = 'date' | 'dish' | 'restaurant' | 'orderDate' | 'paymentDate' | 'status' | 'confirmedDate';
+type SortCol = 'date' | 'dish' | 'restaurant' | 'orderDate' | 'paymentDate' | 'status' | 'confirmedDate' | 'rating';
 
 const STATUS_BADGE: Record<number, { label: string; cls: string }> = {
   1: { label: 'Upcoming',  cls: 'bg-blue-100 text-blue-700' },
@@ -50,6 +52,7 @@ function sortRows(rows: MealRow[], sort: SortCol, dir: 'asc' | 'desc', todayKey:
       case 'orderDate':     return nullsLast(a.submittedAt, b.submittedAt, m);
       case 'paymentDate':   return nullsLast(a.paidAt, b.paidAt, m);
       case 'confirmedDate': return nullsLast(a.receivedAt, b.receivedAt, m);
+      case 'rating':        return m * ((a.ratingValue ?? 0) - (b.ratingValue ?? 0));
       default:              return m * a.serviceDate.localeCompare(b.serviceDate);
     }
   });
@@ -108,6 +111,7 @@ export function MealsTable({
             <Th col="paymentDate" label="Payment Date" />
             <Th col="status" label="Status" />
             <Th col="confirmedDate" label="Receive Confirmation Date" />
+            <Th col="rating" label="Rating" />
           </tr>
         </thead>
         <tbody>
@@ -132,6 +136,13 @@ export function MealsTable({
                 </td>
                 <td className="whitespace-nowrap text-xs text-slate-500">
                   {row.receivedAt ? formatDateTime(new Date(row.receivedAt), locale) : '—'}
+                </td>
+                <td>
+                  {(sn === 2 || sn === 3) ? (
+                    <StarPicker orderItemId={row.id} initialValue={row.ratingValue} />
+                  ) : (
+                    <span className="text-slate-300 text-xs">—</span>
+                  )}
                 </td>
               </tr>
             );

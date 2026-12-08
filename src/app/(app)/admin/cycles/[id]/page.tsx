@@ -211,9 +211,98 @@ export default async function CycleDetailPage({
       }))
     : [];
 
+  // Step 2 (Plan Menu) is done as soon as any dish is added — empty days are
+  // allowed (e.g. public holidays), and the existing alert already warns about them.
+  const menuDone = totalItems > 0;
+
   return (
     <>
       {header}
+
+      {/* ── Creation progress stepper (DRAFT + PUBLISHED) ───────────────── */}
+      {(cycle.status === 'DRAFT' || cycle.status === 'PUBLISHED') && (
+        <div className="mb-6 rounded-xl border border-slate-200 bg-white px-5 py-4">
+          <p className="mb-4 text-xs font-medium uppercase tracking-wide text-slate-400">Setup progress</p>
+          <div className="flex items-start">
+
+            {/* Step 1 — Create (always done) */}
+            <div className="flex w-24 shrink-0 flex-col items-center text-center">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-white">
+                {/* checkmark — always done */}
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </div>
+              <p className="mt-1.5 text-xs font-semibold text-emerald-700">Create</p>
+              <p className="mt-0.5 text-[11px] leading-tight text-slate-400">Draft created</p>
+            </div>
+
+            {/* Connector 1→2 */}
+            <div className={`mt-4 h-0.5 flex-1 ${menuDone ? 'bg-emerald-200' : 'bg-slate-200'}`} />
+
+            {/* Step 2 — Plan Menu */}
+            <div className="flex w-24 shrink-0 flex-col items-center text-center">
+              <div className={`flex h-9 w-9 items-center justify-center rounded-full ${
+                menuDone
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-brand-600 text-white ring-4 ring-brand-100'
+              }`}>
+                {menuDone ? (
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                ) : (
+                  /* calendar icon */
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 9v7.5" />
+                  </svg>
+                )}
+              </div>
+              <p className={`mt-1.5 text-xs font-semibold ${menuDone ? 'text-emerald-700' : 'text-brand-700'}`}>
+                Plan Menu
+              </p>
+              <p className="mt-0.5 text-[11px] leading-tight text-slate-400">
+                {totalItems === 0 ? 'Add dishes below' : `${totalItems} dish${totalItems !== 1 ? 'es' : ''} added`}
+              </p>
+            </div>
+
+            {/* Connector 2→3 */}
+            <div className={`mt-4 h-0.5 flex-1 ${cycle.status === 'PUBLISHED' ? 'bg-emerald-200' : 'bg-slate-200'}`} />
+
+            {/* Step 3 — Publish */}
+            <div className="flex w-24 shrink-0 flex-col items-center text-center">
+              <div className={`flex h-9 w-9 items-center justify-center rounded-full ${
+                cycle.status === 'PUBLISHED'
+                  ? 'bg-emerald-500 text-white'
+                  : menuDone
+                  ? 'bg-brand-600 text-white ring-4 ring-brand-100'
+                  : 'bg-slate-100 text-slate-400'
+              }`}>
+                {cycle.status === 'PUBLISHED' ? (
+                  /* checkmark — published */
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                ) : (
+                  /* rocket-launch icon */
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.631 8.41m5.96 5.96a14.926 14.926 0 01-5.841 2.58m-.119-8.54a6 6 0 00-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 00-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 01-2.448-2.448 14.9 14.9 0 01.06-.312m-2.24 2.39a4.493 4.493 0 00-1.757 4.306 4.493 4.493 0 004.306-1.758M16.5 9a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
+                  </svg>
+                )}
+              </div>
+              <p className={`mt-1.5 text-xs font-semibold ${
+                cycle.status === 'PUBLISHED' ? 'text-emerald-700' : menuDone ? 'text-brand-700' : 'text-slate-400'
+              }`}>
+                Publish
+              </p>
+              <p className="mt-0.5 text-[11px] leading-tight text-slate-400">
+                {cycle.status === 'PUBLISHED' ? 'Live for ordering' : menuDone ? 'Ready — click Publish above' : 'Plan menu first'}
+              </p>
+            </div>
+
+          </div>
+        </div>
+      )}
 
       <div className="mb-6 space-y-3">
         {editable && totalItems === 0 ? (

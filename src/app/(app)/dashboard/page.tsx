@@ -91,9 +91,9 @@ export default async function DashboardPage({
   ]);
 
   const phase = activeCycle ? cyclePhase(activeCycle) : null;
+  const isOrderingOpen = phase === 'OPEN';
 
   const totalOrders = monthOrders.length;
-
   const restaurantMap = new Map<string, number>();
   const dishMap = new Map<string, number>();
   for (const order of monthOrders) {
@@ -105,8 +105,6 @@ export default async function DashboardPage({
 
   const topRestaurants = [...restaurantMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const topDishes = [...dishMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-
-  const isOrderingOpen = phase === 'OPEN';
 
   return (
     <>

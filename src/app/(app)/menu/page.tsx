@@ -171,12 +171,27 @@ export default async function MenuPage({
     include: { dish: { include: { restaurant: { select: { name: true, isHalal: true } } } } },
   });
 
-  const remaining = activeDayLocked
-    ? new Map<string, number | null>()
-    : await remainingCapacityMap(
-        menuItems.map((i) => ({ id: i.id, capacity: i.capacity })),
-        cart?.id,
-      );
+  const dishIds = menuItems.map((i) => i.dishId);
+
+  const [remaining, lovedRatingsRaw] = await Promise.all([
+    activeDayLocked
+      ? Promise.resolve(new Map<string, number | null>())
+      : remainingCapacityMap(
+          menuItems.map((i) => ({ id: i.id, capacity: i.capacity })),
+          cart?.id,
+        ),
+    dishIds.length > 0
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ? (prisma as any).dishRating.findMany({
+          where: { userId: user.id, dishId: { in: dishIds }, value: { gte: 4 } },
+          select: { dishId: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const lovedDishIds = new Set<string>(
+    (lovedRatingsRaw as Array<{ dishId: string }>).map((r) => r.dishId),
+  );
 
   const dishes: MenuDish[] = menuItems.map((item) => ({
     menuItemId: item.id,
@@ -186,6 +201,11 @@ export default async function MenuPage({
     description: item.dish.description,
     imageUrl: item.dish.imageUrl,
     tags: decodeTags(item.dish.tags),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ratingAvg: (item.dish as any).ratingAvg ?? null,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ratingCount: (item.dish as any).ratingCount ?? 0,
+    userLoved: lovedDishIds.has(item.dishId),
     priceSen: employeePriceFor(item.priceSen, activeDay.serviceDate, rules, user.department),
     remaining: remaining.get(item.id) ?? null,
     orderStatus: orderStatusByMenuItemId.get(item.id) ?? null,

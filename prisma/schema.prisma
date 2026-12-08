@@ -165,6 +165,7 @@ model User {
   uploadedInvoices VendorInvoice[] @relation("InvoiceUploadedBy")
   reviewedInvoices VendorInvoice[] @relation("InvoiceReviewedBy")
   notifications    Notification[]
+  dishRatings      DishRating[]
 
   @@index([role])
   @@index([department])
@@ -206,11 +207,14 @@ model Dish {
   imageUrl     String?
   tags         String[] @default([])
   active       Boolean  @default(true)
+  ratingAvg    Float?
+  ratingCount  Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   menuItems    MenuItem[]
+  ratings      DishRating[]
 
   @@unique([restaurantId, name])
   @@index([active])
@@ -422,11 +426,30 @@ model OrderItem {
 
   order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   menuItem      MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+  rating        DishRating?
 
   @@unique([orderId, menuItemId])
   @@index([serviceDate])
   @@index([menuItemId])
   @@index([serviceDate, receivedAt])
+}
+
+model DishRating {
+  id          String   @id @default(cuid())
+  orderItemId String   @unique
+  userId      String
+  dishId      String
+  value       Int      // 1–5
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dish        Dish      @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@index([dishId])
+  @@index([userId])
 }
 
 // ---------------------------------------------------------------------------

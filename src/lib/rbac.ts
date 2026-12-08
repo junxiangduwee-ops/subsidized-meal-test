@@ -74,7 +74,7 @@ export function landingPathFor(role: Role): string {
 }
 
 export const ROLE_LABEL: Record<Role, string> = {
-  ADMIN: 'Administrator',
+  ADMIN: 'Operations Admin',
   ANALYTICS: 'Analytics',
   FINANCE: 'Finance',
   RECEPTION: 'Reception',

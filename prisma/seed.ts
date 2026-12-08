@@ -71,12 +71,19 @@ async function main() {
 
   const staffSpec = [
     {
+      email: 'admin@admin.com',
+      name: 'System Administrator',
+      role: 'ADMIN' as const,
+      department: 'IT',
+      staffId: 'SYS-00001',
+      superAdmin: true,
+    },
+    {
       email: 'admin@mrdiy.com',
       name: 'Aisyah Rahman',
       role: 'ADMIN' as const,
       department: 'IT',
       staffId: 'EMP-00001',
-      superAdmin: true,
     },
     {
       email: 'analytics@mrdiy.com',
@@ -496,8 +503,16 @@ async function main() {
   });
 
   console.log('\nDone. Sign in with:');
-  for (const s of staffSpec.slice(0, 4)) {
-    console.log(`  ${s.role.padEnd(9)} ${s.email}  /  ${PASSWORD}`);
+  const printAccounts = [
+    staffSpec.find((s) => s.email === 'admin@admin.com')!,
+    staffSpec.find((s) => s.email === 'admin@mrdiy.com')!,
+    staffSpec.find((s) => s.email === 'analytics@mrdiy.com')!,
+    staffSpec.find((s) => s.email === 'finance@mrdiy.com')!,
+    staffSpec.find((s) => s.email === 'reception@mrdiy.com')!,
+  ];
+  for (const s of printAccounts) {
+    const label = (s as any).superAdmin ? 'SYSTEM ADMIN' : s.role;
+    console.log(`  ${label.padEnd(13)} ${s.email}  /  ${PASSWORD}`);
   }
   console.log('\nChange these passwords before deploying anywhere real.\n');
 

@@ -204,7 +204,13 @@ export default async function UsersPage({
                       )}
                     </td>
                     <td>
-                      <span className={`badge ${ROLE_STYLE[u.role]}`}>{ROLE_LABEL[u.role]}</span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {u.superAdmin ? (
+                          <span className="badge bg-purple-100 text-purple-800">System Admin</span>
+                        ) : (
+                          <span className={`badge ${ROLE_STYLE[u.role]}`}>{ROLE_LABEL[u.role]}</span>
+                        )}
+                      </div>
                       {u.role === 'RECEPTION' ? (
                         <div className="mt-1 whitespace-nowrap text-xs text-slate-500">
                           {u.receptionSite ? u.receptionSite.name : t('receptionSiteBadgeAll')}
@@ -213,7 +219,7 @@ export default async function UsersPage({
                     </td>
                     <td className="text-xs text-slate-600">
                       {u.superAdmin ? (
-                        <span className="text-slate-400">Super Admin</span>
+                        <span className="text-slate-400">—</span>
                       ) : u.company ? (
                         u.company.name
                       ) : (

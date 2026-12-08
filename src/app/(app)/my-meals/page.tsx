@@ -10,6 +10,7 @@ import { PageHeader, Section, EmptyState } from '@/components/ui';
 import { MealReceiptButton } from '@/components/meal-receipt-button';
 import { MealsTable } from './meals-table';
 import type { MealRow } from './meals-table';
+import { StarPicker } from './star-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -111,6 +112,17 @@ export default async function MyMealsPage({
       take: 200,
     }),
   ]);
+
+  // Fetch ratings for all displayed items in a single query
+  const allItemIds = [...allOtherItems.map((i) => i.id), ...todayItems.map((i) => i.id)];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ratingsRaw = allItemIds.length > 0 ? await (prisma as any).dishRating.findMany({
+    where: { orderItemId: { in: allItemIds }, userId: user.id },
+    select: { orderItemId: true, value: true },
+  }) : [];
+  const ratingsByItemId = new Map<string, number>(
+    (ratingsRaw as Array<{ orderItemId: string; value: number }>).map((r) => [r.orderItemId, r.value])
+  );
 
   const statusNum = selectedStatus ? parseInt(selectedStatus, 10) : null;
   const filteredOtherItems = statusNum !== null
@@ -224,6 +236,14 @@ export default async function MyMealsPage({
                 <div>
                   <p className="text-sm font-medium text-slate-900">{item.dishName}</p>
                   <p className="text-xs text-slate-500">{item.restaurantName}</p>
+                  {item.receivedAt && !item.notReceivedAt && (
+                    <div className="mt-1.5">
+                      <StarPicker
+                        orderItemId={item.id}
+                        initialValue={ratingsByItemId.get(item.id) ?? null}
+                      />
+                    </div>
+                  )}
                 </div>
                 <MealReceiptButton
                   orderItemId={item.id}
@@ -270,6 +290,7 @@ export default async function MyMealsPage({
               receivedBySystem: item.receivedBySystem,
               hasNotReceived: item.notReceivedAt !== null,
               serviceDateKey: toDateKey(item.serviceDate),
+              ratingValue: ratingsByItemId.get(item.id) ?? null,
             }));
 
             return (

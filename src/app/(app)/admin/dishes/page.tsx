@@ -43,12 +43,14 @@ export default async function DishesPage({
     prisma.dish.findMany({
       where,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       orderBy: (sort === 'code'       ? { code: dir }
               : sort === 'name'       ? { name: dir }
               : sort === 'restaurant' ? { restaurant: { name: dir } }
               : sort === 'category'   ? { category: dir }
               : sort === 'price'      ? { priceSen: dir }
               : sort === 'status'     ? { active: dir === 'asc' ? 'desc' : 'asc' }
+              : sort === 'rating'     ? { ratingAvg: dir }
               : [{ active: 'desc' }, { restaurant: { name: 'asc' } }, { name: 'asc' }]) as any,
       include: { restaurant: { select: { name: true, active: true } } },
       skip: (page - 1) * pageSize,
@@ -145,6 +147,7 @@ export default async function DishesPage({
                       <SortTh col="restaurant" label={t('restaurant')} />
                       <SortTh col="category" label={t('category')} />
                       <SortTh col="price" label={t('price')} className="num" />
+                      <SortTh col="rating" label="Rating" />
                       <SortTh col="status" label={c('status')} />
                       <th />
                     </tr>
@@ -181,6 +184,20 @@ export default async function DishesPage({
                         <td className="text-slate-600">{d.restaurant.name}</td>
                         <td className="text-slate-600">{d.category ?? '—'}</td>
                         <td className="num font-medium text-slate-900 text-left">{formatSen(d.priceSen)}</td>
+                        <td className="whitespace-nowrap text-sm">
+                          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                          {(d as any).ratingCount > 0 ? (
+                            <span className="flex items-center gap-1">
+                              <span className="text-amber-400">★</span>
+                              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                              <span className="font-medium text-slate-700">{((d as any).ratingAvg ?? 0).toFixed(1)}</span>
+                              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                              <span className="text-xs text-slate-400">({(d as any).ratingCount})</span>
+                            </span>
+                          ) : (
+                            <span className="text-slate-300 text-xs">No ratings</span>
+                          )}
+                        </td>
                         <td>
                           <span
                             className={`badge ${
